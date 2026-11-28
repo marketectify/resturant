@@ -146,7 +146,7 @@ export default function Admin() {
               <tr key={o._id}>
                 <td><b>{o.orderNo}</b><small>{when(o.createdAt)}</small></td>
                 <td>{o.title} {o.name}<small>{o.phone}{o.altPhone ? ` / ${o.altPhone}` : ''}</small></td>
-                <td>{o.orderType === 'pickup' ? <b>Pickup</b> : o.address}<small>{o.orderType === 'pickup' ? '' : o.area}{o.landmark ? ` · near ${o.landmark}` : ''}{o.instructions ? ` · “${o.instructions}”` : ''}</small></td>
+                <td>{o.orderType === 'pickup' ? <b>Pickup</b> : o.address}{Number.isFinite(o.lat) && Number.isFinite(o.lng) && <a className="map-link" href={`https://www.google.com/maps?q=${o.lat},${o.lng}`} target="_blank" rel="noreferrer">{MapIc} Customer location</a>}<small>{o.orderType === 'pickup' ? '' : o.area}{o.landmark ? ` · near ${o.landmark}` : ''}{o.instructions ? ` · “${o.instructions}”` : ''}</small></td>
                 <td>{o.items.map(i => <div key={i.menuId}>{i.qty}× {i.name}</div>)}</td>
                 <td><b>{rs(o.total)}</b><small>{o.orderType === 'pickup' ? 'incl. no delivery' : `incl. ${rs(o.deliveryFee)} delivery`}</small>
                   {(o.payment || 'cod') === 'cod'

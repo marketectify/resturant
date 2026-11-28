@@ -1396,3 +1396,5 @@ button.pay-opt { width: 100%; text-align: left; cursor: pointer; font: inherit; 
 .pay-state { margin: 10px 0; padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; background: #fff7e6; color: #92400e; }
 .pay-state.paid { background: #e6f6ec; color: #15803d; }
 .pay-state.failed { background: #fde8e8; color: #b91c1c; }
+.geo-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 8px 0 0; font-size: 13px; color: #52525b; }
+.geo-note button { border: 0; background: none; color: #b91c1c; font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; text-decoration: underline; }

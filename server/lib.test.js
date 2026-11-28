@@ -111,3 +111,7 @@ test('withPageMeta uses the brand of each client', () => {
   assert.match(out, /<title>Book a table \| Pizza Hub<\/title>/);
   assert.match(out, /Reserve a table at Pizza Hub, Lahore/);
 });
+
+test('priceOrder refuses a sold-out item', () => {
+  assert.throws(() => priceOrder([{ id: 'a', qty: 1 }], [{ _id: 'a', name: 'Fries', price: 100, soldOut: true }], 0), /not available/);
+});

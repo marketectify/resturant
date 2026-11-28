@@ -50,6 +50,7 @@ export function priceOrder(items, menu, deliveryFee) {
   for (const it of items) {
     const m = byId.get(String(it?.id));
     if (!m) throw new HttpError(400, 'An item in your cart is no longer on the menu');
+    if (m.soldOut) throw new HttpError(400, `${m.name} is not available right now. Please remove it from your cart.`);
     const qty = Number(it.qty);
     if (!Number.isInteger(qty) || qty < 1) throw new HttpError(400, 'Invalid quantity');
     const key = String(m._id);

@@ -25,6 +25,8 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } cat
 const menuList = () => data().menu || seedMenu;
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const clean = (v, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const dealItems = v => (Array.isArray(v) ? v.slice(0, 20).map(x => ({ name: clean(x?.name, 80), qty: Math.max(1, Math.min(50, parseInt(x?.qty, 10) || 1)) })).filter(x => x.name) : []);
+const DEFAULT_BADGES = ['New', 'Popular', 'Best Seller', 'Spicy', "Chef's Special", 'Deal'];
 const phone = v => {
   let d = String(v ?? '').replace(/\D/g, '');
   if (d.startsWith('92') && d.length === 12) d = '0' + d.slice(2);
@@ -214,6 +216,22 @@ export function demoCall(url, { method = 'GET', body, token, user } = {}) {
     }
   }
 
+  const bm = path.match(/^\/api\/admin\/badges(?:\/([^/]+))?$/);
+  if (bm) {
+    needAdmin(token);
+    const list = d.badges ||= DEFAULT_BADGES.map((name, i) => ({ _id: 'b' + (i + 1), name }));
+    if (method === 'GET') return [...list];
+    if (method === 'POST') {
+      const name = clean(b.name, 30);
+      if (!name) fail(400, 'Badge name is required');
+      if (list.some(x => x.name.toLowerCase() === name.toLowerCase())) fail(400, 'This badge already exists');
+      const o = { _id: 'b' + Date.now(), name }; list.push(o); save(); return o;
+    }
+    const i = list.findIndex(x => x._id === bm[1]);
+    if (i < 0) fail(404, 'Not found');
+    if (method === 'DELETE') { const [gone] = list.splice(i, 1); save(); return gone; }
+  }
+
   const m = path.match(/^\/api\/admin\/(orders|bookings|menu)(?:\/([^/]+))?$/);
   if (m) {
     needAdmin(token);
@@ -221,7 +239,7 @@ export function demoCall(url, { method = 'GET', body, token, user } = {}) {
     const list = kind === 'menu' ? (d.menu ||= [...seedMenu]) : d[kind];
     if (method === 'GET' && !id) return kind === 'menu' ? [...list] : [...list].reverse();
     if (method === 'POST' && kind === 'menu') {
-      const item = { _id: 'd' + Date.now(), name: clean(b.name, 80), desc: clean(b.desc, 120), price: Number(b.price), cat: clean(b.cat, 40), emoji: clean(b.emoji, 8), badge: clean(b.badge, 30), img: clean(b.img, 500), details: clean(b.details, 600), deal: clean(b.deal, 200) };
+      const item = { _id: 'd' + Date.now(), name: clean(b.name, 80), desc: clean(b.desc, 120), price: Number(b.price), cat: clean(b.cat, 40), emoji: clean(b.emoji, 8), badge: clean(b.badge, 30), img: clean(b.img, 500), details: clean(b.details, 600), deal: clean(b.deal, 200), soldOut: b.soldOut === true, isDeal: b.isDeal === true, dealItems: dealItems(b.dealItems) };
       if (!item.name || !item.cat || !Number.isFinite(item.price) || item.price < 0) fail(400, 'Name, category and a valid price are required');
       list.push(item); save();
       return item;
@@ -229,7 +247,7 @@ export function demoCall(url, { method = 'GET', body, token, user } = {}) {
     const idx = list.findIndex(x => x._id === id);
     if (idx < 0) fail(404, 'Not found');
     if (method === 'PATCH' && kind === 'menu') {
-      const item = { name: clean(b.name, 80), desc: clean(b.desc, 120), price: Number(b.price), cat: clean(b.cat, 40), emoji: clean(b.emoji, 8), badge: clean(b.badge, 30), img: clean(b.img, 500), details: clean(b.details, 600), deal: clean(b.deal, 200) };
+      const item = { name: clean(b.name, 80), desc: clean(b.desc, 120), price: Number(b.price), cat: clean(b.cat, 40), emoji: clean(b.emoji, 8), badge: clean(b.badge, 30), img: clean(b.img, 500), details: clean(b.details, 600), deal: clean(b.deal, 200), soldOut: b.soldOut === true, isDeal: b.isDeal === true, dealItems: dealItems(b.dealItems) };
       if (!item.name || !item.cat || !Number.isFinite(item.price) || item.price < 0) fail(400, 'Name, category and a valid price are required');
       Object.assign(list[idx], item); save();
       return list[idx];

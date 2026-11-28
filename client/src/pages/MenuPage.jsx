@@ -15,7 +15,11 @@ const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 
 export default function MenuPage() {
   const { menu } = useStore();
-  const cats = useMemo(() => [...new Set((menu || []).map(m => m.cat))], [menu]);
+  const cats = useMemo(() => {
+    const all = [...new Set((menu || []).map(m => m.cat))];
+    const isDealCat = c => (menu || []).some(m => m.cat === c && m.isDeal);
+    return [...all.filter(isDealCat), ...all.filter(c => !isDealCat(c))]; // deals first
+  }, [menu]);
   const sections = useMemo(() => cats.map(c => {
     const items = menu.filter(m => m.cat === c);
     return { cat: c, items, art: [...new Set(items.map(m => m.emoji).filter(Boolean))].slice(0, 3) };

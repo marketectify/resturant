@@ -17,7 +17,8 @@ const TrashIc = ico(<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"
 const MapIc = ico(<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />);
 const CheckIc = ico(<path d="m5 12.5 4.5 4.5L19 7.5" />);
 const XIc = ico(<path d="M6 6l12 12M18 6 6 18" />);
-const EMPTY_ITEM = { name: '', desc: '', price: '', cat: '', emoji: '', badge: '', img: '', details: '', deal: '' };
+const EMPTY_ITEM = { name: '', desc: '', price: '', cat: '', emoji: '', badge: '', img: '', details: '', deal: '', soldOut: false };
+const EMPTY_DEAL = { name: '', price: '', desc: '', img: '', cat: 'Deals', badge: 'Deal', soldOut: false, dealItems: [] };
 
 function Login({ onToken }) {
   const [pw, setPw] = useState('');
@@ -55,6 +56,10 @@ export default function Admin() {
   const [users, setUsers] = useState([]);
   const [form, setForm] = useState(null); // item being added (no _id) or edited
   const [catForm, setCatForm] = useState(null);
+  const [badges, setBadges] = useState([]);
+  const [newBadge, setNewBadge] = useState('');
+  const [dealForm, setDealForm] = useState(null);
+  const [pick, setPick] = useState({ id: '', qty: 1 });
   const [filter, setFilter] = useState('');
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState('');
@@ -65,6 +70,7 @@ export default function Admin() {
       const [o, b, m, c, v] = await Promise.all([api('/api/admin/orders', { token }), api('/api/admin/bookings', { token }), api('/api/menu'), api('/api/admin/categories', { token }), api('/api/admin/visitors', { token })]);
       setOrders(o); setBookings(b); setMenu(m); setCats(c); setVisitors(v);
       api('/api/admin/users', { token }).then(setUsers).catch(() => {});
+      api('/api/admin/badges', { token }).then(setBadges).catch(() => {});
     } catch (e) { if (e.status === 401) logout(); else setMsg(e.offline ? 'Server is not connected.' : e.message); }
   }, [token, logout]);
   useEffect(() => { if (token) load(); }, [token, load]);
@@ -82,6 +88,30 @@ export default function Admin() {
       setForm(null);
     });
   };
+  const toggleSold = m => run(() => { const { _id, ...rest } = m; return api(`/api/admin/menu/${_id}`, { method: 'PATCH', body: { ...rest, soldOut: !m.soldOut }, token }); });
+  const addBadge = e => {
+    e.preventDefault();
+    if (!newBadge.trim()) return;
+    run(async () => { await api('/api/admin/badges', { method: 'POST', body: { name: newBadge }, token }); setNewBadge(''); });
+  };
+  const addDealItem = () => {
+    const it = menu.find(m => m._id === pick.id);
+    if (!it) return;
+    const qty = Math.max(1, Math.min(50, parseInt(pick.qty, 10) || 1));
+    const cur = dealForm.dealItems.find(x => x.name === it.name);
+    setDealForm({ ...dealForm, dealItems: cur ? dealForm.dealItems.map(x => (x === cur ? { ...x, qty: x.qty + qty } : x)) : [...dealForm.dealItems, { name: it.name, qty }] });
+    setPick({ id: '', qty: 1 });
+  };
+  const saveDeal = e => {
+    e.preventDefault();
+    if (!dealForm.dealItems.length) { setMsg('Add at least one item to the deal'); return; }
+    const { _id, ...body } = dealForm;
+    const list = body.dealItems.map(x => `${x.qty}× ${x.name}`).join(' + ');
+    run(async () => {
+      await api(_id ? `/api/admin/menu/${_id}` : '/api/admin/menu', { method: _id ? 'PATCH' : 'POST', body: { ...body, price: Number(body.price), isDeal: true, desc: body.desc || list.slice(0, 120), details: list, cat: body.cat || 'Deals' }, token });
+      setDealForm(null);
+    });
+  };
   const saveCat = e => {
     e.preventDefault();
     const { _id, name, emoji } = catForm;
@@ -91,8 +121,8 @@ export default function Admin() {
     });
   };
 
-  const shown = menu.filter(m => (!filter || m.cat === filter) && (!q || `${m.name} ${m.cat}`.toLowerCase().includes(q.toLowerCase())));
-  const tabs = [['orders', `Orders (${orders.length})`], ['bookings', `Bookings (${bookings.length})`], ['menu', `Menu (${menu.length})`], ['cats', `Categories (${cats.length})`], ['visitors', `Customers (${visitors.length})`], ['users', `Accounts (${users.length})`]];
+  const shown = menu.filter(m => !m.isDeal && (!filter || m.cat === filter) && (!q || `${m.name} ${m.cat}`.toLowerCase().includes(q.toLowerCase())));
+  const tabs = [['orders', `Orders (${orders.length})`], ['bookings', `Bookings (${bookings.length})`], ['menu', `Menu (${menu.filter(m => !m.isDeal).length})`], ['deals', `Deals (${menu.filter(m => m.isDeal).length})`], ['badges', `Badges (${badges.length})`], ['cats', `Categories (${cats.length})`], ['visitors', `Customers (${visitors.length})`], ['users', `Accounts (${users.length})`]];
 
   return (
     <div className="adm">
@@ -170,7 +200,12 @@ export default function Admin() {
                 {cats.map(c => <option key={c._id} value={c.name}>{c.name}</option>)}
               </select>
               <input placeholder="Description (optional)" value={form.desc} onChange={e => setForm({ ...form, desc: e.target.value })} />
-              <input placeholder="Badge (e.g. New Arrival)" value={form.badge} onChange={e => setForm({ ...form, badge: e.target.value })} />
+              <select value={form.badge} onChange={e => setForm({ ...form, badge: e.target.value })} aria-label="Badge">
+                <option value="">No badge</option>
+                {form.badge && !badges.some(b => b.name === form.badge) && <option value={form.badge}>{form.badge}</option>}
+                {badges.map(b => <option key={b._id} value={b.name}>{b.name}</option>)}
+              </select>
+              <label className="chk"><input type="checkbox" checked={!!form.soldOut} onChange={e => setForm({ ...form, soldOut: e.target.checked })} /> Not available (sold out)</label>
               <input type="url" placeholder="Image URL (optional)" value={form.img} onChange={e => setForm({ ...form, img: e.target.value })} />
               <input placeholder="More details (optional)" value={form.details} onChange={e => setForm({ ...form, details: e.target.value })} />
               <input placeholder="Deal text, e.g. Buy 2 get a drink free (optional)" value={form.deal} onChange={e => setForm({ ...form, deal: e.target.value })} />
@@ -192,7 +227,84 @@ export default function Admin() {
                   <td><b>{rs(m.price)}</b></td>
                   <td>{m.badge ? <span className="st">{m.badge}</span> : <small>—</small>}</td>
                   <td className="act">
+                    <button className={`avail${m.soldOut ? ' off' : ''}`} onClick={() => toggleSold(m)} title="Click to change">{m.soldOut ? 'Not available' : 'Available'}</button>
                     <button className="icon-btn" onClick={() => { setForm({ ...EMPTY_ITEM, ...m, price: String(m.price) }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-label={`Edit ${m.name}`} title="Edit">{EditIc}</button>
+                    <button className="icon-btn danger" onClick={() => del('menu', m._id, m.name)} aria-label={`Delete ${m.name}`} title="Delete">{TrashIc}</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        </>
+      )}
+
+      {tab === 'badges' && (
+        <>
+          <p className="muted-l" style={{ marginBottom: 12 }}>These are the choices in the item form's Badge dropdown. Add new ones or remove the ones you do not use.</p>
+          <form onSubmit={addBadge} className="adm-bar">
+            <input className="adm-search" placeholder="New badge name, e.g. Hot Deal" maxLength={30} value={newBadge} onChange={e => setNewBadge(e.target.value)} aria-label="New badge name" />
+            <button className="btn-primary slim" type="submit">+ Add badge</button>
+          </form>
+          <div className="chip-list">
+            {badges.length === 0 && <span className="muted">No badges yet.</span>}
+            {badges.map(b => <span key={b._id} className="chip-x">{b.name}<button type="button" onClick={() => del('badges', b._id, `badge “${b.name}”`)} aria-label={`Remove ${b.name}`}>{XIc}</button></span>)}
+          </div>
+        </>
+      )}
+
+      {tab === 'deals' && (
+        <>
+          <div className="adm-bar">
+            <span className="muted-l" style={{ flex: 1 }}>Combine menu items into one deal with its own price. Customers see deals at the top of the menu.</span>
+            <button className="btn-primary slim" onClick={() => setDealForm({ ...EMPTY_DEAL, cat: menu.find(m => m.isDeal)?.cat || 'Deals' })}>+ New deal</button>
+          </div>
+          {dealForm && (
+            <form onSubmit={saveDeal} className="mf panel-form">
+              <h3>{dealForm._id ? 'Edit deal' : 'New deal'}</h3>
+              <input required placeholder="Deal name, e.g. Family Fries Deal" value={dealForm.name} onChange={e => setDealForm({ ...dealForm, name: e.target.value })} />
+              <input required type="number" min="0" placeholder="Deal price (Rs.)" value={dealForm.price} onChange={e => setDealForm({ ...dealForm, price: e.target.value })} />
+              <div className="deal-add">
+                <select value={pick.id} onChange={e => setPick({ ...pick, id: e.target.value })} aria-label="Item to add">
+                  <option value="">Choose an item to add…</option>
+                  {menu.filter(m => !m.isDeal).map(m => <option key={m._id} value={m._id}>{m.name} ({rs(m.price)})</option>)}
+                </select>
+                <input type="number" min="1" max="50" value={pick.qty} onChange={e => setPick({ ...pick, qty: e.target.value })} aria-label="Quantity" />
+                <button type="button" className="btn-primary slim" onClick={addDealItem}>Add</button>
+              </div>
+              <div className="chip-list full">
+                {dealForm.dealItems.length === 0 && <span className="muted">No items yet.</span>}
+                {dealForm.dealItems.map(x => <span key={x.name} className="chip-x">{x.qty}× {x.name}<button type="button" onClick={() => setDealForm({ ...dealForm, dealItems: dealForm.dealItems.filter(y => y !== x) })} aria-label={`Remove ${x.name}`}>{XIc}</button></span>)}
+              </div>
+              {dealForm.dealItems.length > 0 && (() => {
+                const sum = dealForm.dealItems.reduce((t, x) => t + x.qty * (menu.find(m => m.name === x.name)?.price || 0), 0);
+                return <small className="full">Items normally cost {rs(sum)}{Number(dealForm.price) > 0 && sum > Number(dealForm.price) ? ` · customer saves ${rs(sum - Number(dealForm.price))}` : ''}</small>;
+              })()}
+              <input placeholder="Short description (optional)" value={dealForm.desc} onChange={e => setDealForm({ ...dealForm, desc: e.target.value })} />
+              <select value={dealForm.badge} onChange={e => setDealForm({ ...dealForm, badge: e.target.value })} aria-label="Badge">
+                <option value="">No badge</option>
+                {dealForm.badge && !badges.some(b => b.name === dealForm.badge) && <option value={dealForm.badge}>{dealForm.badge}</option>}
+                {badges.map(b => <option key={b._id} value={b.name}>{b.name}</option>)}
+              </select>
+              <input type="url" placeholder="Image URL (optional)" value={dealForm.img} onChange={e => setDealForm({ ...dealForm, img: e.target.value })} />
+              <label className="chk"><input type="checkbox" checked={!!dealForm.soldOut} onChange={e => setDealForm({ ...dealForm, soldOut: e.target.checked })} /> Not available right now</label>
+              <div className="form-actions">
+                <button className="btn-primary slim" type="submit">{dealForm._id ? 'Save deal' : 'Add deal'}</button>
+                <button className="btn-cancel" type="button" onClick={() => setDealForm(null)}>Cancel</button>
+              </div>
+            </form>
+          )}
+          <div className="tw"><table>
+            <thead><tr><th>Deal</th><th>Includes</th><th>Price</th><th className="act">Action</th></tr></thead>
+            <tbody>
+              {menu.filter(m => m.isDeal).length === 0 && <tr><td colSpan="4" className="muted">No deals yet. Click “+ New deal”.</td></tr>}
+              {menu.filter(m => m.isDeal).map(m => (
+                <tr key={m._id}>
+                  <td><b>{m.name}</b>{m.badge && <small>{m.badge}</small>}</td>
+                  <td>{(m.dealItems || []).map(x => <div key={x.name}>{x.qty}× {x.name}</div>)}</td>
+                  <td><b>{rs(m.price)}</b></td>
+                  <td className="act">
+                    <button className={`avail${m.soldOut ? ' off' : ''}`} onClick={() => toggleSold(m)} title="Click to change">{m.soldOut ? 'Not available' : 'Available'}</button>
+                    <button className="icon-btn" onClick={() => { setDealForm({ ...EMPTY_DEAL, ...m, price: String(m.price), dealItems: m.dealItems || [] }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} aria-label={`Edit ${m.name}`} title="Edit">{EditIc}</button>
                     <button className="icon-btn danger" onClick={() => del('menu', m._id, m.name)} aria-label={`Delete ${m.name}`} title="Delete">{TrashIc}</button>
                   </td>
                 </tr>

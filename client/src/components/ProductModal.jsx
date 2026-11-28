@@ -32,16 +32,16 @@ export default function ProductModal() {
   // Suggestions use normal menu prices: one side and one drink, never the item itself.
   const pairs = useMemo(() => {
     if (!item || !menu) return [];
-    const pick = cat => menu.filter(m => m.cat === cat && m._id !== item._id).slice(0, 3);
+    const pick = cat => menu.filter(m => m.cat === cat && !m.soldOut && !m.isDeal && m._id !== item._id).slice(0, 3);
     return [...pick('Sides'), ...pick('Drinks')];
   }, [item, menu]);
 
   if (!item) return null;
   const inCart = id => lines.find(l => l.id === id)?.qty || 0;
   const deal = item.deal || (/\bdeal\b/i.test(item.name) ? item.desc : '');
-  const addToCart = () => { add(item, qty); close(); };
+  const addToCart = () => { if (item.soldOut) return; add(item, qty); close(); };
 
-  const order = () => { add(item, qty); close(); location.hash = '#/checkout'; };
+  const order = () => { if (item.soldOut) return; add(item, qty); close(); location.hash = '#/checkout'; };
 
   return (
     <div className="pm-overlay" onClick={close}>
@@ -102,7 +102,7 @@ export default function ProductModal() {
                       <div className="pm-mini-img"><Thumb item={m} /></div>
                       <span>{m.name}</span>
                       <b>{rs(m.price)}</b>
-                      <button onClick={() => add(m)} aria-label={`Add ${m.name}`}>
+                      <button disabled={m.soldOut} onClick={() => add(m)} aria-label={`Add ${m.name}`}>
                         {inCart(m._id) ? inCart(m._id) : <Icon name="plus" size={14} stroke={3} />}
                       </button>
                     </div>
@@ -114,8 +114,10 @@ export default function ProductModal() {
         </div>
 
         <div className="pm-foot">
-          <button className="pm-btn light" onClick={addToCart}>Add to Cart</button>
-          <button className="pm-btn dark" onClick={order}>Order · {rs(item.price * qty)}</button>
+          {item.soldOut ? <button className="pm-btn dark" disabled>Not available right now</button> : <>
+            <button className="pm-btn light" onClick={addToCart}>Add to Cart</button>
+            <button className="pm-btn dark" onClick={order}>Order · {rs(item.price * qty)}</button>
+          </>}
         </div>
       </div>
       {zoom && (

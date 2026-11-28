@@ -23,7 +23,8 @@ app.use(cors(), express.json({ limit: '50kb' }));
 // Uses MongoDB when it is reachable, otherwise falls back to in-memory demo data (resets on restart).
 const SEED_MENU = JSON.parse(fs.readFileSync(new URL('../shared/menu.json', import.meta.url), 'utf8'));
 
-const Menu = mongoose.model('Menu', new mongoose.Schema({ name: String, desc: String, price: Number, cat: String, emoji: String, badge: String, img: String, details: String, deal: String }));
+const Menu = mongoose.model('Menu', new mongoose.Schema({ name: String, desc: String, price: Number, cat: String, emoji: String, badge: String, img: String, details: String, deal: String, soldOut: Boolean, isDeal: Boolean, dealItems: [{ _id: false, name: String, qty: Number }] }));
+const Badge = mongoose.model('Badge', new mongoose.Schema({ name: String }));
 const Category = mongoose.model('Category', new mongoose.Schema({ name: String, emoji: String }));
 const Visitor = mongoose.model('Visitor', new mongoose.Schema({ name: String, lat: Number, lng: Number, accuracy: Number, address: String }, { timestamps: true }));
 const User = mongoose.model('User', new mongoose.Schema({ name: String, phone: String, email: String, pass: String, address: String, area: String, favs: [String] }, { timestamps: true }));
@@ -42,14 +43,15 @@ const SEED_VERSION = 2; // bump when shared/menu.json gets new items: they are a
 
 let useMongo = false;
 let nextId = 1;
-const models = { menu: Menu, bookings: Booking, orders: Order, categories: Category, visitors: Visitor, users: User };
-const mem = { menu: [], bookings: [], orders: [], categories: [], visitors: [], users: [] };
+const DEFAULT_BADGES = ['New', 'Popular', 'Best Seller', 'Spicy', "Chef's Special", 'Deal'];
+const models = { badges: Badge, menu: Menu, bookings: Booking, orders: Order, categories: Category, visitors: Visitor, users: User };
+const mem = { badges: DEFAULT_BADGES.map((name, i) => ({ _id: 'b' + (i + 1), name })), menu: [], bookings: [], orders: [], categories: [], visitors: [], users: [] };
 mem.menu = SEED_MENU.map(d => ({ ...d, _id: String(nextId++) }));
 
 const db = {
   list: async k => useMongo
-    ? models[k].find().sort(k === 'menu' || k === 'categories' ? { _id: 1 } : { createdAt: -1 }).lean()
-    : (k === 'menu' || k === 'categories' ? [...mem[k]] : [...mem[k]].reverse()),
+    ? models[k].find().sort(k === 'menu' || k === 'categories' || k === 'badges' ? { _id: 1 } : { createdAt: -1 }).lean()
+    : (k === 'menu' || k === 'categories' || k === 'badges' ? [...mem[k]] : [...mem[k]].reverse()),
   add: async (k, d) => {
     if (useMongo) return (await models[k].create(d)).toObject();
     const o = { ...d, _id: String(nextId++), createdAt: new Date() };
@@ -260,7 +262,8 @@ app.patch('/api/admin/bookings/:id', auth, ah(async (q, s) => {
 }));
 app.delete('/api/admin/bookings/:id', auth, ah(async (q, s) => s.json(found(await db.del('bookings', q.params.id)))));
 
-const cleanItem = b => ({ name: clean(b?.name, 80), desc: clean(b?.desc, 120), price: Number(b?.price), cat: clean(b?.cat, 40), emoji: clean(b?.emoji, 8), badge: clean(b?.badge, 30), img: clean(b?.img, 500), details: clean(b?.details, 600), deal: clean(b?.deal, 200) });
+const cleanDealItems = v => (Array.isArray(v) ? v.slice(0, 20).map(x => ({ name: clean(x?.name, 80), qty: Math.max(1, Math.min(50, parseInt(x?.qty, 10) || 1)) })).filter(x => x.name) : []);
+const cleanItem = b => ({ name: clean(b?.name, 80), desc: clean(b?.desc, 120), price: Number(b?.price), cat: clean(b?.cat, 40), emoji: clean(b?.emoji, 8), badge: clean(b?.badge, 30), img: clean(b?.img, 500), details: clean(b?.details, 600), deal: clean(b?.deal, 200), soldOut: b?.soldOut === true, isDeal: b?.isDeal === true, dealItems: cleanDealItems(b?.dealItems) });
 const checkItem = item => { if (!item.name || !item.cat || !Number.isFinite(item.price) || item.price < 0) throw new HttpError(400, 'Name, category and a valid price are required'); };
 
 // Categories: every category used by a menu item always has a record; the admin can also create empty ones.
@@ -283,6 +286,16 @@ app.patch('/api/admin/menu/:id', auth, ah(async (q, s) => {
   s.json(found(await db.set('menu', q.params.id, item)));
 }));
 app.delete('/api/admin/menu/:id', auth, ah(async (q, s) => s.json(found(await db.del('menu', q.params.id)))));
+
+// Badge choices for the item form (the admin picks one from a list instead of typing).
+app.get('/api/admin/badges', auth, ah(async (_q, s) => s.json(await db.list('badges'))));
+app.post('/api/admin/badges', auth, ah(async (q, s) => {
+  const name = clean(q.body?.name, 30);
+  if (!name) throw new HttpError(400, 'Badge name is required');
+  if ((await db.list('badges')).some(b => b.name.toLowerCase() === name.toLowerCase())) throw new HttpError(400, 'This badge already exists');
+  s.status(201).json(await db.add('badges', { name }));
+}));
+app.delete('/api/admin/badges/:id', auth, ah(async (q, s) => s.json(found(await db.del('badges', q.params.id)))));
 
 app.get('/api/admin/categories', auth, ah(async (_q, s) => s.json(await syncCats())));
 app.post('/api/admin/categories', auth, ah(async (q, s) => {
@@ -340,6 +353,10 @@ mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/fryzo', { s
     const have = new Set((await Menu.find({}, 'name cat').lean()).map(m => `${m.cat}|${m.name}`));
     const fresh = SEED_MENU.filter(m => !have.has(`${m.cat}|${m.name}`));
     if (fresh.length) await Menu.insertMany(fresh);
+  }
+  if (!(await Meta.findOne({ key: 'badgesSeeded' }))) {
+    if (!(await Badge.countDocuments())) await Badge.insertMany(DEFAULT_BADGES.map(name => ({ name })));
+    await Meta.create({ key: 'badgesSeeded', value: 1 });
   }
   await Meta.updateOne({ key: 'seedVersion' }, { value: SEED_VERSION }, { upsert: true });
   console.log('MongoDB connected');

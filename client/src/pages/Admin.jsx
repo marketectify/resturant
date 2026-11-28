@@ -59,7 +59,7 @@ export default function Admin() {
   const [badges, setBadges] = useState([]);
   const [newBadge, setNewBadge] = useState('');
   const [dealForm, setDealForm] = useState(null);
-  const [pick, setPick] = useState({ id: '', qty: 1 });
+  const [pick, setPick] = useState({ qty: 1, q: '' });
   const [filter, setFilter] = useState('');
   const [q, setQ] = useState('');
   const [msg, setMsg] = useState('');
@@ -94,13 +94,10 @@ export default function Admin() {
     if (!newBadge.trim()) return;
     run(async () => { await api('/api/admin/badges', { method: 'POST', body: { name: newBadge }, token }); setNewBadge(''); });
   };
-  const addDealItem = () => {
-    const it = menu.find(m => m._id === pick.id);
-    if (!it) return;
+  const addDealItem = it => {
     const qty = Math.max(1, Math.min(50, parseInt(pick.qty, 10) || 1));
     const cur = dealForm.dealItems.find(x => x.name === it.name);
     setDealForm({ ...dealForm, dealItems: cur ? dealForm.dealItems.map(x => (x === cur ? { ...x, qty: x.qty + qty } : x)) : [...dealForm.dealItems, { name: it.name, qty }] });
-    setPick({ id: '', qty: 1 });
   };
   const saveDeal = e => {
     e.preventDefault();
@@ -263,13 +260,24 @@ export default function Admin() {
               <h3>{dealForm._id ? 'Edit deal' : 'New deal'}</h3>
               <input required placeholder="Deal name, e.g. Family Fries Deal" value={dealForm.name} onChange={e => setDealForm({ ...dealForm, name: e.target.value })} />
               <input required type="number" min="0" placeholder="Deal price (Rs.)" value={dealForm.price} onChange={e => setDealForm({ ...dealForm, price: e.target.value })} />
-              <div className="deal-add">
-                <select value={pick.id} onChange={e => setPick({ ...pick, id: e.target.value })} aria-label="Item to add">
-                  <option value="">Choose an item to add…</option>
-                  {menu.filter(m => !m.isDeal).map(m => <option key={m._id} value={m._id}>{m.name} ({rs(m.price)})</option>)}
-                </select>
-                <input type="number" min="1" max="50" value={pick.qty} onChange={e => setPick({ ...pick, qty: e.target.value })} aria-label="Quantity" />
-                <button type="button" className="btn-primary slim" onClick={addDealItem}>Add</button>
+              <div className="deal-pick full">
+                <div className="deal-add">
+                  <input type="search" placeholder="Search items to add…" value={pick.q} onChange={e => setPick({ ...pick, q: e.target.value })} aria-label="Search items" />
+                  <input type="number" min="1" max="50" value={pick.qty} onChange={e => setPick({ ...pick, qty: e.target.value })} aria-label="Quantity" title="Quantity to add" />
+                </div>
+                <div className="pick-list">
+                  {(() => {
+                    const ql = pick.q.trim().toLowerCase();
+                    const groups = [...new Set(menu.filter(m => !m.isDeal).map(m => m.cat))].map(c => [c, menu.filter(m => !m.isDeal && m.cat === c && (!ql || `${m.name} ${m.cat}`.toLowerCase().includes(ql)))]).filter(([, l]) => l.length);
+                    if (!groups.length) return <p className="muted" style={{ padding: 12 }}>No items found.</p>;
+                    return groups.map(([c, l]) => (
+                      <div key={c}>
+                        <h4>{c}</h4>
+                        {l.map(m => <button type="button" key={m._id} onClick={() => addDealItem(m)}><span>{m.name}</span><small>{rs(m.price)}</small><b>+</b></button>)}
+                      </div>
+                    ));
+                  })()}
+                </div>
               </div>
               <div className="chip-list full">
                 {dealForm.dealItems.length === 0 && <span className="muted">No items yet.</span>}

@@ -1377,3 +1377,11 @@ button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
 .chip-x svg { width: 12px; height: 12px; }
 .deal-add { display: grid; grid-template-columns: 1fr 70px auto; gap: 8px; grid-column: 1 / -1; }
 @media (max-width: 520px) { .deal-add { grid-template-columns: 1fr 64px; } .deal-add button { grid-column: 1 / -1; } }
+.deal-pick .deal-add { grid-template-columns: 1fr 70px; margin-bottom: 8px; }
+.pick-list { max-height: 260px; overflow-y: auto; background: #fff; border: 1px solid #e4e4e7; border-radius: 14px; }
+.pick-list h4 { position: sticky; top: 0; margin: 0; padding: 8px 14px; background: #f4f4f5; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #52525b; }
+.pick-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid #f1f1f3; background: #fff; text-align: left; font-size: 14px; cursor: pointer; }
+.pick-list button:hover { background: #fff4ee; }
+.pick-list button span { flex: 1; }
+.pick-list button small { color: #71717a; }
+.pick-list button b { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--dark, #141416); color: #fff; }

@@ -39,7 +39,7 @@ const Order = mongoose.model('Order', new mongoose.Schema({
 }, { timestamps: true }));
 
 const Meta = mongoose.model('Meta', new mongoose.Schema({ key: String, value: Number }));
-const SEED_VERSION = 2; // bump when shared/menu.json gets new items: they are added once on the next start
+const SEED_VERSION = 3; // bump when shared/menu.json gets new items: they are added once on the next start
 
 let useMongo = false;
 let nextId = 1;

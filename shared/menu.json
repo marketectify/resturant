@@ -631,5 +631,163 @@
     "price": 140,
     "cat": "Desserts",
     "emoji": "🍨"
+  },
+  {
+    "name": "Solo Zinger Combo",
+    "desc": "1× Zinger Burger + 1× French Fries + 1× Fresh Lime Soda",
+    "price": 730,
+    "cat": "Deals",
+    "emoji": "🍟",
+    "badge": "Deal",
+    "img": "https://images.unsplash.com/photo-1761515397046-44035db91504?auto=format&fit=crop&w=600&q=70",
+    "details": "1× Zinger Burger + 1× French Fries + 1× Fresh Lime Soda",
+    "isDeal": true,
+    "dealItems": [
+      {
+        "name": "Zinger Burger",
+        "qty": 1
+      },
+      {
+        "name": "French Fries",
+        "qty": 1
+      },
+      {
+        "name": "Fresh Lime Soda",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "name": "Zinger Smash Deal",
+    "desc": "1× Zinger Burger + 1× Beef Smash Burger + 1× French Fries + 1× Soft Drink 1.5 L",
+    "price": 1399,
+    "cat": "Deals",
+    "emoji": "🍟",
+    "badge": "Deal",
+    "img": "https://images.unsplash.com/photo-1761515397046-44035db91504?auto=format&fit=crop&w=600&q=70",
+    "details": "1× Zinger Burger + 1× Beef Smash Burger + 1× French Fries + 1× Soft Drink 1.5 L",
+    "isDeal": true,
+    "dealItems": [
+      {
+        "name": "Zinger Burger",
+        "qty": 1
+      },
+      {
+        "name": "Beef Smash Burger",
+        "qty": 1
+      },
+      {
+        "name": "French Fries",
+        "qty": 1
+      },
+      {
+        "name": "Soft Drink 1.5 L",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "name": "Double Burger Deal",
+    "desc": "2× Zinger Burger + 2× French Fries + 1× Soft Drink 1.5 L",
+    "price": 1350,
+    "cat": "Deals",
+    "emoji": "🍟",
+    "badge": "Deal",
+    "img": "https://images.unsplash.com/photo-1761515397046-44035db91504?auto=format&fit=crop&w=600&q=70",
+    "details": "2× Zinger Burger + 2× French Fries + 1× Soft Drink 1.5 L",
+    "isDeal": true,
+    "dealItems": [
+      {
+        "name": "Zinger Burger",
+        "qty": 2
+      },
+      {
+        "name": "French Fries",
+        "qty": 2
+      },
+      {
+        "name": "Soft Drink 1.5 L",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "name": "Fries Party Deal",
+    "desc": "3× French Fries + 2× Mayo Garlic + 1× Soft Drink 1.5 L",
+    "price": 899,
+    "cat": "Deals",
+    "emoji": "🍟",
+    "badge": "Deal",
+    "img": "https://images.unsplash.com/photo-1688978181542-87a886a16fbe?auto=format&fit=crop&w=600&q=70",
+    "details": "3× French Fries + 2× Mayo Garlic + 1× Soft Drink 1.5 L",
+    "isDeal": true,
+    "dealItems": [
+      {
+        "name": "French Fries",
+        "qty": 3
+      },
+      {
+        "name": "Mayo Garlic",
+        "qty": 2
+      },
+      {
+        "name": "Soft Drink 1.5 L",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "name": "Mighty Stack Combo",
+    "desc": "1× Mighty Stack Burger + 1× French Fries + 1× Cold Coffee",
+    "price": 1149,
+    "cat": "Deals",
+    "emoji": "🍟",
+    "badge": "Deal",
+    "img": "https://images.unsplash.com/photo-1607013251379-e6eecfffe234?auto=format&fit=crop&w=600&q=70",
+    "details": "1× Mighty Stack Burger + 1× French Fries + 1× Cold Coffee",
+    "isDeal": true,
+    "dealItems": [
+      {
+        "name": "Mighty Stack Burger",
+        "qty": 1
+      },
+      {
+        "name": "French Fries",
+        "qty": 1
+      },
+      {
+        "name": "Cold Coffee",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "name": "Family Feast Deal",
+    "desc": "2× Crispy Zinger Double + 1× Beef Smash Burger + 2× French Fries + 2× Soft Drink 1.5 L",
+    "price": 2499,
+    "cat": "Deals",
+    "emoji": "🍟",
+    "badge": "Deal",
+    "img": "https://images.unsplash.com/photo-1760533536289-9e4106eaf62e?auto=format&fit=crop&w=600&q=70",
+    "details": "2× Crispy Zinger Double + 1× Beef Smash Burger + 2× French Fries + 2× Soft Drink 1.5 L",
+    "isDeal": true,
+    "dealItems": [
+      {
+        "name": "Crispy Zinger Double",
+        "qty": 2
+      },
+      {
+        "name": "Beef Smash Burger",
+        "qty": 1
+      },
+      {
+        "name": "French Fries",
+        "qty": 2
+      },
+      {
+        "name": "Soft Drink 1.5 L",
+        "qty": 2
+      }
+    ]
   }
 ]

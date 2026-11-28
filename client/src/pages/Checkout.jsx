@@ -18,13 +18,24 @@ function loadSaved() {
     const s = JSON.parse(localStorage.getItem(SAVED_KEY) || 'null');
     const prof = JSON.parse(localStorage.getItem('mf-profile') || 'null'); // from the welcome screen
     const out = { ...EMPTY };
-    if (prof && typeof prof === 'object') { if (typeof prof.name === 'string') out.name = prof.name; if (typeof prof.address === 'string') out.address = prof.address; }
+    if (prof && typeof prof === 'object') {
+      if (typeof prof.name === 'string') out.name = prof.name;
+      if (typeof prof.address === 'string') out.address = prof.address;
+      if (!out.address && Number.isFinite(prof.lat) && Number.isFinite(prof.lng)) out.address = 'My shared location (pin)'; // location given on the welcome screen
+    }
     if (s && typeof s === 'object') for (const k of REMEMBER) if (typeof s[k] === 'string' && s[k]) out[k] = s[k];
     const acc = JSON.parse(localStorage.getItem('mf-auth') || 'null')?.user; // logged-in customer
     if (acc) { for (const k of ['name', 'phone', 'email', 'address', 'area']) if (typeof acc[k] === 'string' && acc[k]) out[k] = acc[k]; }
     if (!AREAS.includes(out.area)) out.area = AREAS[0];
     return out;
   } catch { return EMPTY; }
+}
+// The pin the customer shared on the welcome screen; it travels with the order so the restaurant sees it on the map.
+function savedGeo() {
+  try {
+    const p = JSON.parse(localStorage.getItem('mf-profile') || 'null');
+    return p && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? { lat: p.lat, lng: p.lng, accuracy: p.accuracy } : null;
+  } catch { return null; }
 }
 function saveCustomer(f, remember) {
   try {
@@ -96,6 +107,7 @@ export default function Checkout() {
   const [pay, setPay] = useState('cod'); // 'cod' | 'wallet' | 'jazzcash'
   const [tid, setTid] = useState('');
   const [jazz, setJazz] = useState(false);
+  const [geo, setGeo] = useState(savedGeo);
   useEffect(() => { api('/api/settings').then(s => setJazz(!!s?.payments?.jazzcash)).catch(() => {}); }, []);
   const wallet = !!BIZ.payNumber;
 
@@ -113,7 +125,7 @@ export default function Checkout() {
     if (pay === 'wallet' && tid.trim().length < 6) { setError('Please enter the transaction ID (TID) of your payment'); return; }
     setBusy(true);
     try {
-      const r = await api('/api/orders', { method: 'POST', body: { ...f, orderType, payment: pay, payRef: tid.trim(), items: lines.map(l => ({ id: l.id, qty: l.qty })) } });
+      const r = await api('/api/orders', { method: 'POST', body: { ...f, orderType, payment: pay, payRef: tid.trim(), ...(geo && !pickup && { lat: geo.lat, lng: geo.lng, accuracy: geo.accuracy }), items: lines.map(l => ({ id: l.id, qty: l.qty })) } });
       saveCustomer(f, remember);
       clear();
       if (r.pay) { // hand over to the JazzCash payment page
@@ -200,6 +212,12 @@ export default function Checkout() {
                 <input placeholder="Enter your complete address" autoComplete="street-address" {...field('address')} />
                 <select aria-label="Delivery area" value={f.area} onChange={set('area')}>{AREAS.map(a => <option key={a}>{a}</option>)}</select>
               </div>
+              {geo && (
+                <p className="geo-note">
+                  <span>📍 Your shared location will be sent with the order. Edit the address above if needed.</span>
+                  <button type="button" onClick={() => setGeo(null)}>Don't send location</button>
+                </p>
+              )}
               {err('address')}
             </div>
             )}

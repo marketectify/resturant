@@ -37,7 +37,7 @@ const User = mongoose.model('User', new mongoose.Schema({ name: String, phone: S
 const Booking = mongoose.model('Booking', new mongoose.Schema({ name: String, phone: String, date: String, time: String, guests: Number, note: String, userId: String, status: { type: String, default: 'pending' } }, { timestamps: true }));
 const Order = mongoose.model('Order', new mongoose.Schema({
   orderNo: String, orderType: { type: String, default: 'delivery' }, payment: { type: String, default: 'cod' }, paymentStatus: { type: String, default: 'unpaid' }, payRef: String, title: String, name: String, phone: String, altPhone: String, email: String,
-  area: String, address: String, landmark: String, instructions: String,
+  area: String, address: String, landmark: String, instructions: String, lat: Number, lng: Number, accuracy: Number,
   items: [{ _id: false, menuId: String, name: String, price: Number, qty: Number }],
   subtotal: Number, deliveryFee: Number, total: Number,
   userId: String,
@@ -115,6 +115,12 @@ app.get('/api/orders/track', ah(async (q, s) => {
   });
 }));
 
+const geoOf = b => {
+  const lat = Number(b?.lat), lng = Number(b?.lng);
+  if (b?.lat == null || b?.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return {};
+  const acc = Number(b.accuracy);
+  return { lat, lng, ...(Number.isFinite(acc) && { accuracy: Math.round(acc) }) };
+};
 app.post('/api/orders', ah(async (q, s) => {
   const b = q.body ?? {};
   const name = clean(b.name, 80);
@@ -139,6 +145,7 @@ app.post('/api/orders', ah(async (q, s) => {
     title: clean(b.title, 10), name, phone, altPhone, email: clean(b.email, 120),
     area: orderType === 'pickup' ? '' : clean(b.area, 80), address: orderType === 'pickup' ? '' : address,
     landmark: orderType === 'pickup' ? '' : clean(b.landmark, 120), instructions: clean(b.instructions, 300),
+    ...(orderType === 'delivery' && geoOf(b)),
     ...priced, userId: q.userId, status: 'new',
   });
   s.status(201).json({ orderNo: order.orderNo, orderType, payment, subtotal: order.subtotal, deliveryFee: order.deliveryFee, total: order.total, items: order.items, ...(payment === 'jazzcash' && { pay: jazzcashRequest(order, JAZZ) }) });

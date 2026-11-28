@@ -148,6 +148,7 @@ export function demoCall(url, { method = 'GET', body, token, user } = {}) {
       title: clean(b.title, 10), name, phone: ph, altPhone: altRaw ? phone(altRaw) : '', email: clean(b.email, 120),
       area: type === 'pickup' ? '' : clean(b.area, 80), address: type === 'pickup' ? '' : address,
       landmark: type === 'pickup' ? '' : clean(b.landmark, 120), instructions: clean(b.instructions, 300),
+      ...(type === 'delivery' && Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng)) && b.lat != null && b.lng != null ? { lat: Number(b.lat), lng: Number(b.lng) } : {}),
       items, subtotal, deliveryFee, total: subtotal + deliveryFee, status: 'new', userId: me?._id || '', createdAt: new Date().toISOString(),
     };
     d.orders.push(o); save();

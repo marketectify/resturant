@@ -1355,3 +1355,25 @@ button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
   .btn-primary { height: 48px; font-size: 15px; }
   .done-ic { width: 64px; height: 64px; }
 }
+
+/* ---- not available + admin badges/deals ---- */
+.card.sold .card-img img, .card.sold .card-img .ph { filter: grayscale(1); opacity: .5; }
+.card.sold .card-text, .card.sold .price { opacity: .55; }
+.sold-tag { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #141416e6; color: #fff; font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 99px; white-space: nowrap; letter-spacing: .02em; }
+.card-img { position: relative; }
+.card .add:disabled { background: #d4d4d8; cursor: not-allowed; transform: none; }
+.pm-btn:disabled { opacity: .55; cursor: not-allowed; grid-column: 1 / -1; }
+.pm-foot:has(.pm-btn:disabled) { display: flex; }
+.pm-foot .pm-btn:only-child { flex: 1; }
+.avail { font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 99px; border: 0; background: #e6f6ec; color: #15803d; cursor: pointer; margin-right: 6px; }
+.avail.off { background: #fde8e8; color: #b91c1c; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 14px; grid-column: 1 / -1; }
+.chk input { width: auto; }
+.chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.chip-list.full, .mf .full { grid-column: 1 / -1; margin: 0; }
+.chip-x { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #e4e4e7; border-radius: 99px; padding: 6px 6px 6px 14px; font-size: 14px; font-weight: 600; }
+.chip-x button { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #f1f1f3; cursor: pointer; padding: 0; color: #52525b; }
+.chip-x button:hover { background: #fde8e8; color: #b91c1c; }
+.chip-x svg { width: 12px; height: 12px; }
+.deal-add { display: grid; grid-template-columns: 1fr 70px auto; gap: 8px; grid-column: 1 / -1; }
+@media (max-width: 520px) { .deal-add { grid-template-columns: 1fr 64px; } .deal-add button { grid-column: 1 / -1; } }

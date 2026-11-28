@@ -39,7 +39,7 @@ function cartReducer(state, a) {
     case 'clear': return {};
     case 'sync': { // drop lines that are no longer on the menu and refresh prices
       const next = {};
-      for (const m of a.menu) if (state[m._id]) next[m._id] = lineOf(m, state[m._id].qty);
+      for (const m of a.menu) if (state[m._id] && !m.soldOut) next[m._id] = lineOf(m, state[m._id].qty);
       return next;
     }
     default: return state;

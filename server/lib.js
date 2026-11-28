@@ -1,3 +1,4 @@
+import fs from 'fs';
 import crypto from 'crypto';
 
 // Pure helpers (no I/O) so they can be unit-tested with `npm test`.
@@ -118,19 +119,22 @@ export function parseIdentifier(v) {
 }
 
 // ---------- Link previews for the inner pages (WhatsApp / Facebook / Google read the HTML, not the #hash) ----------
-export const PAGE_META = {
-  '/checkout': { title: 'Checkout | Master Foods & Pakwan Centre', desc: 'Complete your order from Master Foods & Pakwan Centre, Karachi. Cash on delivery and fast home delivery.', noindex: true },
-  '/track': { title: 'Track your order | Master Foods & Pakwan Centre', desc: 'Check the live status of your Master Foods & Pakwan Centre order with your order number and phone.', noindex: true },
-  '/book': { title: 'Book a table | Master Foods & Pakwan Centre', desc: 'Reserve a table at Master Foods & Pakwan Centre, Karachi. Pick a date, time and number of guests.' },
-  '/account': { title: 'My account | Master Foods & Pakwan Centre', desc: 'Log in to see your orders, bookings and favourites at Master Foods & Pakwan Centre.', noindex: true },
-};
+const BRAND = JSON.parse(fs.readFileSync(new URL('../shared/brand.json', import.meta.url), 'utf8'));
+
+/** Titles / descriptions of the inner pages, built from shared/brand.json so each client gets its own name. */
+export const pageMeta = (brand = BRAND) => ({
+  '/checkout': { title: `Checkout | ${brand.name}`, desc: `Complete your order from ${brand.name}, ${brand.city}. Cash on delivery and fast home delivery.`, noindex: true },
+  '/track': { title: `Track your order | ${brand.name}`, desc: `Check the live status of your ${brand.name} order with your order number and phone.`, noindex: true },
+  '/book': { title: `Book a table | ${brand.name}`, desc: `Reserve a table at ${brand.name}, ${brand.city}. Pick a date, time and number of guests.` },
+  '/account': { title: `My account | ${brand.name}`, desc: `Log in to see your orders, bookings and favourites at ${brand.name}.`, noindex: true },
+});
 
 const esc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 /** Returns index.html with the title / description / URL of one inner page swapped in, or null if `pathname` is not an inner page. */
-export function withPageMeta(html, pathname) {
+export function withPageMeta(html, pathname, brand = BRAND) {
   const key = String(pathname || '').replace(/\/+$/, '').toLowerCase();
-  const m = PAGE_META[key];
+  const m = pageMeta(brand)[key];
   if (!m) return null;
   const origin = (html.match(/<link rel="canonical" href="(https?:\/\/[^"/]+)/) || [])[1] || '';
   const url = `${origin}${key}`;

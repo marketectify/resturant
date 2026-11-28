@@ -16,7 +16,7 @@ export default function Footer() {
         <div className="sf-cta">
           <div>
             <h3>Hungry? Order in a minute.</h3>
-            <p>Hot biryani, karahi and BBQ at your door. Call or message us and we will take it from there.</p>
+            <p>{BIZ.footerLine}</p>
           </div>
           <div className="sf-cta-btns">
             <a className="sf-btn light" href={`tel:${BIZ.phoneTel}`}>{PhoneIc} Call now</a>
@@ -26,9 +26,9 @@ export default function Footer() {
 
         <div className="sf-grid">
           <div className="sf-brand">
-            <span className="sf-logo"><b>master</b><i>FOODS</i></span>
+            <span className="sf-logo"><b>{BIZ.logoTop}</b><i>{BIZ.logoBottom}</i></span>
             <h4>{BIZ.name}</h4>
-            <p>{BIZ.tag}. Fresh food, made the traditional way and delivered hot across Karachi.</p>
+            <p>{BIZ.tag}. Fresh food, made the traditional way and delivered hot across {BIZ.city}.</p>
           </div>
 
           <div>

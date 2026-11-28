@@ -51,7 +51,7 @@ export default function AuthModal() {
   return (
     <div className="wl-overlay" onClick={() => setMode(null)}>
       <form className="wl au" onSubmit={submit} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="au-h">
-        <div className="wl-badge"><b>master</b><i>FOODS</i></div>
+        <div className="wl-badge"><b>{BIZ.logoTop}</b><i>{BIZ.logoBottom}</i></div>
         <h2 id="au-h">{signup ? 'Create your account' : 'Welcome back'}</h2>
         <p className="wl-sub">{signup ? 'Save your details, orders, bookings and favourites.' : `Log in to see your orders and favourites at ${BIZ.short}.`}</p>
         <div className="au-tabs" role="tablist">

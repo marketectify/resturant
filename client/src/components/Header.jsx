@@ -6,9 +6,9 @@ import { useAuth } from '../auth.js';
 export function Logo() {
   return (
     <span className="logo-badge">
-      <b>master</b>
-      <i>FOODS</i>
-      <small>Pakwan Centre</small>
+      <b>{BIZ.logoTop}</b>
+      <i>{BIZ.logoBottom}</i>
+      {BIZ.logoSub && <small>{BIZ.logoSub}</small>}
     </span>
   );
 }

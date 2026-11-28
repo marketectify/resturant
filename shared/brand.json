@@ -1,0 +1,33 @@
+{
+  "name": "Master Foods & Pakwan Centre",
+  "short": "Master Foods",
+  "tag": "Karachi ka asli zaiqa",
+  "logoTop": "master",
+  "logoBottom": "FOODS",
+  "logoSub": "Pakwan Centre",
+  "city": "Karachi",
+  "phone": "+92 300 0000000",
+  "phoneTel": "+923000000000",
+  "whatsapp": "923000000000",
+  "address": "Karachi, Pakistan",
+  "hours": "Daily 11:00 AM – 1:00 AM",
+  "mapQuery": "Master foods & Pakwan centre Karachi",
+  "site": "https://masterfoods.marketectify.com",
+  "description": "Order biryani, karahi, BBQ, chinese and more from {name}, {city}. Fast home delivery.",
+  "shareDescription": "Biryani, karahi, BBQ, chinese and more. Order online for fast home delivery in {city}.",
+  "themeColor": "#ffffff",
+  "promoLine": "Biryani, karahi & BBQ at your door",
+  "footerLine": "Hot biryani, karahi and BBQ at your door. Call or message us and we will take it from there.",
+  "areas": [
+    "Gulshan-e-Iqbal",
+    "Gulistan-e-Johar",
+    "North Nazimabad",
+    "Nazimabad",
+    "Clifton",
+    "DHA",
+    "PECHS",
+    "Saddar",
+    "Malir",
+    "Korangi"
+  ]
+}

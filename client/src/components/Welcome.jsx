@@ -49,7 +49,7 @@ export default function Welcome() {
   return (
     <div className="wl-overlay">
       <form className="wl" onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="wl-h">
-        <div className="wl-badge"><b>master</b><i>FOODS</i></div>
+        <div className="wl-badge"><b>{BIZ.logoTop}</b><i>{BIZ.logoBottom}</i></div>
         <h2 id="wl-h">Welcome to {BIZ.short}!</h2>
         <p className="wl-sub">Tell us your name and where you are, so we can deliver faster.</p>
 

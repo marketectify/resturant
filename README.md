@@ -95,3 +95,21 @@ On a customer's first visit a welcome card asks for a name and (optionally) thei
 ## Customer accounts
 
 Customers can sign up / log in with a **mobile number or e-mail + password** (`#/account`). Orders and table bookings made while logged in are saved under the account, and favourites follow the customer across devices. Passwords are hashed with scrypt on the server; login tokens are signed (HMAC) and last 90 days. The admin panel has an **Accounts** tab. In demo mode (no server) accounts live in the browser only.
+
+## New client? Change the name in 5 minutes (white-label)
+
+Everything that carries the business name lives in **one file: `shared/brand.json`**.
+
+1. Copy this repo for the client (GitHub: *Use this template* / fork).
+2. Edit `shared/brand.json`:
+   - `name`, `short`, `tag` - full name, short name (used in headings), tagline
+   - `logoTop` / `logoBottom` / `logoSub` - the words inside the round logo (keep each under ~8 letters)
+   - `phone`, `phoneTel`, `whatsapp` (country code, digits only), `address`, `hours`, `mapQuery`, `city`
+   - `site` - the client's real address, e.g. `https://pizzahub.pk` (used for the WhatsApp / Google link preview)
+   - `description`, `shareDescription` - search / link-preview text (`{name}` and `{city}` are filled in)
+   - `areas` - delivery areas in the checkout list, `promoLine`, `footerLine`, `themeColor`
+3. Replace the pictures in `client/public/`: `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` and `og-image.jpg` (1200x630, the picture WhatsApp shows).
+4. Menu: log in at `#/admin` and edit items/categories there (or replace `shared/menu.json` and `client/public/menu/` photos).
+5. Deploy on its own Node app with its own `ADMIN_PASSWORD` and `MONGO_URI` (use a different database name per client).
+
+The page title, link-preview text, web-app manifest, header/footer/logo, admin title, checkout areas and the WhatsApp message all follow `brand.json`.

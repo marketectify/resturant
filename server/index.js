@@ -75,13 +75,13 @@ const ah = fn => (q, s, n) => Promise.resolve(fn(q, s, n)).catch(n); // forward 
 const found = o => { if (!o) throw new HttpError(404, 'Not found'); return o; };
 
 const TOKEN_TTL = 12 * 60 * 60 * 1000;
-const TOKEN_SECRET = `masterfoods|${ADMIN_PASSWORD}|${process.env.MONGO_URI || ''}`;
+const TOKEN_SECRET = `fryzo|${ADMIN_PASSWORD}|${process.env.MONGO_URI || ''}`;
 const auth = (q, s, n) => {
   if (verifyToken(TOKEN_SECRET, q.headers['x-token'])) return n();
   s.status(401).json({ error: 'Unauthorized' });
 };
 
-const USER_SECRET = `masterfoods-users|${TOKEN_SECRET}`;
+const USER_SECRET = `fryzo-users|${TOKEN_SECRET}`;
 const USER_TTL = 90 * 24 * 60 * 60 * 1000;
 // Optional customer login: sets q.userId when a valid x-user token is sent.
 app.use((q, _s, n) => { q.userId = verifyUserToken(USER_SECRET, q.headers['x-user']) || ''; n(); });
@@ -331,7 +331,7 @@ app.use((err, _q, s, _n) => {
 });
 
 app.listen(PORT, () => console.log(`API ready on http://localhost:${PORT}`));
-mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/masterfoods', { serverSelectionTimeoutMS: 10000 }).then(async () => {
+mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/fryzo', { serverSelectionTimeoutMS: 10000 }).then(async () => {
   useMongo = true;
   const seeded = await Meta.findOne({ key: 'seedVersion' });
   if (!(await Menu.countDocuments())) await Menu.insertMany(SEED_MENU);

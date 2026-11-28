@@ -252,18 +252,18 @@ export default function Checkout() {
                     <small>{pickup ? 'Pay when you collect your order.' : 'Pay the rider when your order arrives.'}</small>
                   </div>
                 </button>
-                {jazz && (
-                  <button type="button" role="radio" aria-checked={pay === 'jazzcash'} className={`pay-opt${pay === 'jazzcash' ? '' : ' off'}`} onClick={() => setPay('jazzcash')}>
+                {(
+                  <button type="button" role="radio" aria-checked={pay === 'jazzcash'} aria-disabled={!jazz} disabled={!jazz} className={`pay-opt${pay === 'jazzcash' ? '' : ' off'}${jazz ? '' : ' dis'}`} onClick={() => setPay('jazzcash')}>
                     <span className={`radio${pay === 'jazzcash' ? ' on' : ''}`} />
                     <span className="pay-ic"><Icon name="cash" size={28} stroke={1.8} /></span>
-                    <div><b>Pay online (JazzCash)</b><small>Pay now with your JazzCash wallet or card, securely.</small></div>
+                    <div><b>Pay online (JazzCash)</b><small>{jazz ? 'Pay now with your JazzCash wallet or card, securely.' : 'Coming soon. Not available yet.'}</small></div>
                   </button>
                 )}
-                {wallet && (
-                  <button type="button" role="radio" aria-checked={pay === 'wallet'} className={`pay-opt${pay === 'wallet' ? '' : ' off'}`} onClick={() => setPay('wallet')}>
+                {(
+                  <button type="button" role="radio" aria-checked={pay === 'wallet'} aria-disabled={!wallet} disabled={!wallet} className={`pay-opt${pay === 'wallet' ? '' : ' off'}${wallet ? '' : ' dis'}`} onClick={() => setPay('wallet')}>
                     <span className={`radio${pay === 'wallet' ? ' on' : ''}`} />
                     <span className="pay-ic"><Icon name="cash" size={28} stroke={1.8} /></span>
-                    <div><b>{BIZ.payApp || 'JazzCash / Easypaisa'} transfer</b><small>Send the total from your app, then enter the transaction ID.</small></div>
+                    <div><b>{BIZ.payApp || 'JazzCash / Easypaisa'} transfer</b><small>{wallet ? 'Send the total from your app, then enter the transaction ID.' : 'Coming soon. Not available yet.'}</small></div>
                   </button>
                 )}
                 {pay === 'wallet' && (

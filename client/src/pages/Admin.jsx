@@ -79,6 +79,7 @@ export default function Admin() {
 
   const run = async (fn) => { setMsg(''); try { await fn(); await load(); } catch (e) { if (e.status === 401) logout(); else setMsg(e.message); } };
   const patch = (kind, id, status) => run(() => api(`/api/admin/${kind}/${id}`, { method: 'PATCH', body: { status }, token }));
+  const payPatch = (id, paymentStatus) => run(() => api(`/api/admin/orders/${id}`, { method: 'PATCH', body: { paymentStatus }, token }));
   const del = (kind, id, label) => { if (window.confirm(`Delete ${label}?`)) run(() => api(`/api/admin/${kind}/${id}`, { method: 'DELETE', token })); };
   const saveItem = e => {
     e.preventDefault();
@@ -147,7 +148,12 @@ export default function Admin() {
                 <td>{o.title} {o.name}<small>{o.phone}{o.altPhone ? ` / ${o.altPhone}` : ''}</small></td>
                 <td>{o.orderType === 'pickup' ? <b>Pickup</b> : o.address}<small>{o.orderType === 'pickup' ? '' : o.area}{o.landmark ? ` · near ${o.landmark}` : ''}{o.instructions ? ` · “${o.instructions}”` : ''}</small></td>
                 <td>{o.items.map(i => <div key={i.menuId}>{i.qty}× {i.name}</div>)}</td>
-                <td><b>{rs(o.total)}</b><small>{o.orderType === 'pickup' ? 'cash at pickup' : `incl. ${rs(o.deliveryFee)} delivery · COD`}</small></td>
+                <td><b>{rs(o.total)}</b><small>{o.orderType === 'pickup' ? 'incl. no delivery' : `incl. ${rs(o.deliveryFee)} delivery`}</small>
+                  {(o.payment || 'cod') === 'cod'
+                    ? <small>Cash ({o.orderType === 'pickup' ? 'at pickup' : 'on delivery'})</small>
+                    : <><small>{o.payment === 'jazzcash' ? 'JazzCash online' : 'Wallet transfer'}{o.payRef ? ` · ${o.payRef}` : ''}</small>
+                      <button className={`avail${o.paymentStatus === 'paid' ? '' : ' off'}`} onClick={() => payPatch(o._id, o.paymentStatus === 'paid' ? 'unpaid' : 'paid')} title="Click to change">{o.paymentStatus === 'paid' ? 'Paid ✓' : o.paymentStatus === 'failed' ? 'Failed · mark paid' : 'Not verified · mark paid'}</button></>}
+                </td>
                 <td><select className={`st-sel ${o.status}`} value={o.status} onChange={e => patch('orders', o._id, e.target.value)} aria-label={`Status of order ${o.orderNo}`}>{ORDER_STATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></td>
                 <td><button className="icon-btn" onClick={() => del('orders', o._id, `order ${o.orderNo}`)} aria-label={`Delete order ${o.orderNo}`} title="Delete">{TrashIc}</button></td>
               </tr>

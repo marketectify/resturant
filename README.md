@@ -113,3 +113,8 @@ Everything that carries the business name lives in **one file: `shared/brand.jso
 5. Deploy on its own Node app with its own `ADMIN_PASSWORD` and `MONGO_URI` (use a different database name per client).
 
 The page title, link-preview text, web-app manifest, header/footer/logo, admin title, checkout areas and the WhatsApp message all follow `brand.json`.
+
+## Online payment
+
+- **JazzCash gateway** (needs a JazzCash merchant account and the Node server, not static hosting): set `JAZZCASH_MERCHANT_ID`, `JAZZCASH_PASSWORD`, `JAZZCASH_SALT`, `PUBLIC_URL` (the site address) and, once approved, `JAZZCASH_LIVE=1`. Without them the option stays hidden.
+- **Wallet transfer** (works anywhere): fill `payNumber` (and `payName`, `payApp`) in `shared/brand.json`. Customers send the total, enter the TID, and you tick "Paid" in Admin > Orders.

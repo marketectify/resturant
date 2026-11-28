@@ -151,3 +151,31 @@ export function withPageMeta(html, pathname, brand = BRAND) {
   if (m.noindex) out = out.replace('</head>', '    <meta name="robots" content="noindex" />\n  </head>');
   return out;
 }
+
+// ---------- JazzCash (Page Redirection / hosted checkout) ----------
+export const PAYMENT_METHODS = ['cod', 'wallet', 'jazzcash'];
+export const PAY_STATUSES = ['unpaid', 'pending', 'paid', 'failed'];
+const pkt = d => new Date(d.getTime() + 5 * 3600_000).toISOString().replace(/\D/g, '').slice(0, 14); // yyyyMMddHHmmss in Pakistan time
+
+/** HMAC-SHA256 over "salt&value1&value2..." (non-empty pp* fields, sorted by name), upper-case hex. */
+export function jazzcashHash(fields, salt) {
+  const parts = Object.keys(fields).filter(k => k !== 'pp_SecureHash' && /^pp/.test(k) && fields[k] !== '' && fields[k] != null).sort().map(k => String(fields[k]));
+  return crypto.createHmac('sha256', salt).update([salt, ...parts].join('&')).digest('hex').toUpperCase();
+}
+export const jazzcashRef = order => 'T' + String(order.orderNo).replace(/\W/g, '');
+export function jazzcashRequest(order, cfg, now = new Date()) {
+  const fields = {
+    pp_Version: '1.1', pp_TxnType: '', pp_Language: 'EN', pp_MerchantID: cfg.merchantId, pp_SubMerchantID: '', pp_Password: cfg.password,
+    pp_BankID: 'TBANK', pp_ProductID: 'RETL', pp_TxnRefNo: jazzcashRef(order), pp_Amount: String(Math.round(order.total * 100)), pp_TxnCurrency: 'PKR',
+    pp_TxnDateTime: pkt(now), pp_BillReference: order.orderNo.replace(/\W/g, ''), pp_Description: `Order ${order.orderNo}`,
+    pp_TxnExpiryDateTime: pkt(new Date(now.getTime() + 24 * 3600_000)), pp_ReturnURL: cfg.returnUrl,
+    ppmpf_1: '', ppmpf_2: '', ppmpf_3: '', ppmpf_4: '', ppmpf_5: '',
+  };
+  fields.pp_SecureHash = jazzcashHash(fields, cfg.salt);
+  return { url: cfg.live ? 'https://payments.jazzcash.com.pk/CustomerPortal/transactionmanagement/merchantform' : 'https://sandbox.jazzcash.com.pk/CustomerPortal/transactionmanagement/merchantform', fields };
+}
+export function jazzcashVerify(fields, salt) {
+  const got = String(fields?.pp_SecureHash || '').toUpperCase();
+  const want = jazzcashHash(fields || {}, salt);
+  return got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
+}

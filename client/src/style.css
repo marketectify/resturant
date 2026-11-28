@@ -1385,3 +1385,14 @@ button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
 .pick-list button span { flex: 1; }
 .pick-list button small { color: #71717a; }
 .pick-list button b { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--dark, #141416); color: #fff; }
+
+/* ---- payment options ---- */
+button.pay-opt { width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.pay-opt.off { border-color: #e4e4e7; background: #fff; }
+.pay-opt.off .radio { background: #fff; border-color: #a1a1aa; box-shadow: none; }
+.wallet-box { margin-top: 10px; padding: 14px 16px; border-radius: 16px; background: #fafafa; border: 1px dashed #d4d4d8; display: grid; gap: 8px; font-size: 14px; }
+.wallet-box p { margin: 0; }
+.wallet-box small { color: #71717a; }
+.pay-state { margin: 10px 0; padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; background: #fff7e6; color: #92400e; }
+.pay-state.paid { background: #e6f6ec; color: #15803d; }
+.pay-state.failed { background: #fde8e8; color: #b91c1c; }

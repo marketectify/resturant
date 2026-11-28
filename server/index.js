@@ -5,19 +5,25 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { HttpError, ORDER_STATUSES, BOOKING_STATUSES, clean, findOrderForTracking, normalizeOrderType, makeToken, normalizePhone, priceOrder, verifyToken, hashPassword, checkPassword, makeUserToken, verifyUserToken, parseIdentifier, withPageMeta } from './lib.js';
+import { PAYMENT_METHODS, PAY_STATUSES, jazzcashRequest, jazzcashVerify, jazzcashRef, HttpError, ORDER_STATUSES, BOOKING_STATUSES, clean, findOrderForTracking, normalizeOrderType, makeToken, normalizePhone, priceOrder, verifyToken, hashPassword, checkPassword, makeUserToken, verifyUserToken, parseIdentifier, withPageMeta } from './lib.js';
 
 const PORT = process.env.PORT || 5000;
 // Hosting panels sometimes keep stray spaces or quotes around a pasted value: strip them.
 const unquote = v => String(v ?? '').trim().replace(/^(['"])(.*)\1$/, '$2').trim();
 const ADMIN_PASSWORD = unquote(process.env.ADMIN_PASSWORD) || 'master123';
 const feeFromEnv = Number(process.env.DELIVERY_FEE);
+const BRAND = JSON.parse(fs.readFileSync(new URL('../shared/brand.json', import.meta.url), 'utf8'));
+const env = k => unquote(process.env[k]);
+// JazzCash online payment is switched on only when all three values are set (get them from the JazzCash merchant portal).
+const JAZZ = env('JAZZCASH_MERCHANT_ID') && env('JAZZCASH_PASSWORD') && env('JAZZCASH_SALT')
+  ? { merchantId: env('JAZZCASH_MERCHANT_ID'), password: env('JAZZCASH_PASSWORD'), salt: env('JAZZCASH_SALT'), live: env('JAZZCASH_LIVE') === '1', returnUrl: `${(env('PUBLIC_URL') || BRAND.site || '').replace(/\/+$/, '')}/api/payments/jazzcash/return` }
+  : null;
 const DELIVERY_FEE = process.env.DELIVERY_FEE && Number.isFinite(feeFromEnv) && feeFromEnv >= 0 ? feeFromEnv : 180;
 if (!unquote(process.env.ADMIN_PASSWORD)) console.warn('ADMIN_PASSWORD not set: using the default "master123". Set it in server/.env before going live.');
 
 const app = express();
 app.set('trust proxy', 1); // behind Hostinger's proxy: use the visitor's IP for the tracking rate limit
-app.use(cors(), express.json({ limit: '50kb' }));
+app.use(cors(), express.json({ limit: '50kb' }), express.urlencoded({ extended: false, limit: '10kb' }));
 
 // ---------- Data layer ----------
 // Uses MongoDB when it is reachable, otherwise falls back to in-memory demo data (resets on restart).
@@ -30,7 +36,7 @@ const Visitor = mongoose.model('Visitor', new mongoose.Schema({ name: String, la
 const User = mongoose.model('User', new mongoose.Schema({ name: String, phone: String, email: String, pass: String, address: String, area: String, favs: [String] }, { timestamps: true }));
 const Booking = mongoose.model('Booking', new mongoose.Schema({ name: String, phone: String, date: String, time: String, guests: Number, note: String, userId: String, status: { type: String, default: 'pending' } }, { timestamps: true }));
 const Order = mongoose.model('Order', new mongoose.Schema({
-  orderNo: String, orderType: { type: String, default: 'delivery' }, payment: { type: String, default: 'cod' }, title: String, name: String, phone: String, altPhone: String, email: String,
+  orderNo: String, orderType: { type: String, default: 'delivery' }, payment: { type: String, default: 'cod' }, paymentStatus: { type: String, default: 'unpaid' }, payRef: String, title: String, name: String, phone: String, altPhone: String, email: String,
   area: String, address: String, landmark: String, instructions: String,
   items: [{ _id: false, menuId: String, name: String, price: Number, qty: Number }],
   subtotal: Number, deliveryFee: Number, total: Number,
@@ -90,7 +96,7 @@ app.use((q, _s, n) => { q.userId = verifyUserToken(USER_SECRET, q.headers['x-use
 
 // ---------- Public API ----------
 app.get('/api/health', (_q, s) => s.json({ ok: true, db: useMongo ? 'mongodb' : 'memory', adminPassword: unquote(process.env.ADMIN_PASSWORD) ? 'custom' : 'default' }));
-app.get('/api/settings', (_q, s) => s.json({ deliveryFee: DELIVERY_FEE }));
+app.get('/api/settings', (_q, s) => s.json({ deliveryFee: DELIVERY_FEE, payments: { jazzcash: !!JAZZ, wallet: !!BRAND.payNumber } }));
 app.get('/api/menu', ah(async (_q, s) => s.json(await db.list('menu'))));
 
 // Order tracking: at most 20 lookups per minute per IP (a wrong guess still costs one).
@@ -104,6 +110,7 @@ app.get('/api/orders/track', ah(async (q, s) => {
   if (!o) throw new HttpError(404, 'We could not find an order with those details');
   s.json({
     orderNo: o.orderNo, orderType: o.orderType || 'delivery', status: o.status, createdAt: o.createdAt,
+    payment: o.payment || 'cod', paymentStatus: o.paymentStatus || 'unpaid',
     items: o.items, subtotal: o.subtotal, deliveryFee: o.deliveryFee, total: o.total,
   });
 }));
@@ -121,15 +128,31 @@ app.post('/api/orders', ah(async (q, s) => {
   if (altRaw && !altPhone) throw new HttpError(400, 'Alternate mobile number is not valid');
   if (orderType === 'delivery' && !address) throw new HttpError(400, 'Please enter your delivery address');
 
+  const payment = PAYMENT_METHODS.includes(b.payment) ? b.payment : 'cod';
+  const tid = clean(b.payRef, 40).replace(/[^\w-]/g, '');
+  if (payment === 'jazzcash' && !JAZZ) throw new HttpError(400, 'Online payment is not available right now. Please choose another payment method.');
+  if (payment === 'wallet' && !BRAND.payNumber) throw new HttpError(400, 'This payment method is not available');
+  if (payment === 'wallet' && tid.length < 6) throw new HttpError(400, 'Please enter the transaction ID (TID) of your payment');
   const priced = priceOrder(b.items, await db.list('menu'), orderType === 'pickup' ? 0 : DELIVERY_FEE);
   const order = await db.add('orders', {
-    orderNo: 'MF-' + Date.now().toString(36).toUpperCase().slice(-5), orderType, payment: 'cod',
+    orderNo: 'MF-' + Date.now().toString(36).toUpperCase().slice(-5), orderType, payment, paymentStatus: payment === 'cod' ? 'unpaid' : 'pending', payRef: payment === 'wallet' ? tid : '',
     title: clean(b.title, 10), name, phone, altPhone, email: clean(b.email, 120),
     area: orderType === 'pickup' ? '' : clean(b.area, 80), address: orderType === 'pickup' ? '' : address,
     landmark: orderType === 'pickup' ? '' : clean(b.landmark, 120), instructions: clean(b.instructions, 300),
     ...priced, userId: q.userId, status: 'new',
   });
-  s.status(201).json({ orderNo: order.orderNo, orderType, subtotal: order.subtotal, deliveryFee: order.deliveryFee, total: order.total, items: order.items });
+  s.status(201).json({ orderNo: order.orderNo, orderType, payment, subtotal: order.subtotal, deliveryFee: order.deliveryFee, total: order.total, items: order.items, ...(payment === 'jazzcash' && { pay: jazzcashRequest(order, JAZZ) }) });
+}));
+
+// JazzCash sends the customer back here (HTTP POST) after paying; the signature is checked before the order is marked paid.
+app.post('/api/payments/jazzcash/return', ah(async (q, s) => {
+  const f = q.body ?? {};
+  if (!JAZZ || !jazzcashVerify(f, JAZZ.salt)) return s.status(400).send('Invalid payment response');
+  const order = (await db.list('orders')).find(o => jazzcashRef(o) === f.pp_TxnRefNo);
+  if (!order) return s.status(404).send('Order not found');
+  const ok = f.pp_ResponseCode === '000';
+  if (order.paymentStatus !== 'paid') await db.set('orders', String(order._id), { paymentStatus: ok ? 'paid' : 'failed', payRef: clean(f.pp_RetreivalReferenceNo, 40) || order.payRef });
+  s.redirect(303, `/#/track?no=${encodeURIComponent(order.orderNo)}&phone=${encodeURIComponent(order.phone)}`);
 }));
 
 app.post('/api/bookings', ah(async (q, s) => {
@@ -250,6 +273,10 @@ app.delete('/api/admin/users/:id', auth, ah(async (q, s) => s.json(found(await d
 
 app.get('/api/admin/orders', auth, ah(async (_q, s) => s.json(await db.list('orders'))));
 app.patch('/api/admin/orders/:id', auth, ah(async (q, s) => {
+  if (q.body?.paymentStatus !== undefined) {
+    if (!PAY_STATUSES.includes(q.body.paymentStatus)) throw new HttpError(400, 'Invalid payment status');
+    return s.json(found(await db.set('orders', q.params.id, { paymentStatus: q.body.paymentStatus })));
+  }
   if (!ORDER_STATUSES.includes(q.body?.status)) throw new HttpError(400, 'Invalid status');
   s.json(found(await db.set('orders', q.params.id, { status: q.body.status })));
 }));

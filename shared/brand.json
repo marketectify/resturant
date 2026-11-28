@@ -29,5 +29,8 @@
     "Saddar",
     "Malir",
     "Korangi"
-  ]
+  ],
+  "payApp": "JazzCash / Easypaisa",
+  "payNumber": "",
+  "payName": ""
 }

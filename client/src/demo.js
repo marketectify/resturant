@@ -7,6 +7,7 @@ import SEED from '../../shared/menu.json';
 
 export const seedMenu = SEED.map((m, i) => ({ ...m, _id: 'd' + i }));
 const KEY = 'mf-demo-data';
+const SEED_V = 3;
 const PASSWORD = 'master123';
 const DELIVERY_FEE = 180;
 const ORDER_STATUSES = ['new', 'preparing', 'on-the-way', 'delivered', 'cancelled'];
@@ -18,6 +19,13 @@ const data = () => {
     try { mem = JSON.parse(localStorage.getItem(KEY)); } catch { mem = null; }
     if (!mem || !Array.isArray(mem.orders)) mem = { orders: [], bookings: [], menu: null };
     mem.users ||= [];
+    // new items added to shared/menu.json (e.g. deals) reach browsers that already saved their own copy of the menu
+    if (Array.isArray(mem.menu) && mem.seedV !== SEED_V) {
+      const have = new Set(mem.menu.map(m => `${m.cat}|${m.name}`));
+      seedMenu.forEach(m => { if (!have.has(`${m.cat}|${m.name}`)) mem.menu.push(m); });
+      mem.seedV = SEED_V;
+      try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* storage blocked */ }
+    }
   }
   return mem;
 };
@@ -136,14 +144,14 @@ export function demoCall(url, { method = 'GET', body, token, user } = {}) {
     const subtotal = items.reduce((s, l) => s + l.price * l.qty, 0);
     const deliveryFee = type === 'pickup' ? 0 : DELIVERY_FEE;
     const o = {
-      _id: 'o' + Date.now() + d.orders.length, orderNo: 'MF-' + Date.now().toString(36).toUpperCase().slice(-5), orderType: type, payment: 'cod',
+      _id: 'o' + Date.now() + d.orders.length, orderNo: 'MF-' + Date.now().toString(36).toUpperCase().slice(-5), orderType: type, payment: b.payment === 'wallet' ? 'wallet' : 'cod', paymentStatus: b.payment === 'wallet' ? 'pending' : 'unpaid', payRef: b.payment === 'wallet' ? clean(b.payRef, 40) : '',
       title: clean(b.title, 10), name, phone: ph, altPhone: altRaw ? phone(altRaw) : '', email: clean(b.email, 120),
       area: type === 'pickup' ? '' : clean(b.area, 80), address: type === 'pickup' ? '' : address,
       landmark: type === 'pickup' ? '' : clean(b.landmark, 120), instructions: clean(b.instructions, 300),
       items, subtotal, deliveryFee, total: subtotal + deliveryFee, status: 'new', userId: me?._id || '', createdAt: new Date().toISOString(),
     };
     d.orders.push(o); save();
-    return { orderNo: o.orderNo, orderType: type, subtotal, deliveryFee, total: o.total, items, demo: true };
+    return { orderNo: o.orderNo, orderType: type, payment: o.payment, subtotal, deliveryFee, total: o.total, items, demo: true };
   }
 
   if (path === '/api/orders/track') {
@@ -151,7 +159,7 @@ export function demoCall(url, { method = 'GET', body, token, user } = {}) {
     const ph = phone(q.get('phone'));
     const o = no && ph && d.orders.find(x => x.orderNo === no && [x.phone, x.altPhone].some(p => p && p === ph));
     if (!o) fail(404, 'We could not find an order with those details');
-    return { orderNo: o.orderNo, orderType: o.orderType, status: o.status, createdAt: o.createdAt, items: o.items, subtotal: o.subtotal, deliveryFee: o.deliveryFee, total: o.total };
+    return { orderNo: o.orderNo, orderType: o.orderType, status: o.status, createdAt: o.createdAt, payment: o.payment || 'cod', paymentStatus: o.paymentStatus || 'unpaid', items: o.items, subtotal: o.subtotal, deliveryFee: o.deliveryFee, total: o.total };
   }
 
   if (path === '/api/bookings' && method === 'POST') {
@@ -254,6 +262,7 @@ export function demoCall(url, { method = 'GET', body, token, user } = {}) {
     }
     if (method === 'PATCH') {
       const ok = kind === 'orders' ? ORDER_STATUSES : BOOKING_STATUSES;
+      if (kind === 'orders' && b.paymentStatus) { if (!['unpaid', 'pending', 'paid', 'failed'].includes(b.paymentStatus)) fail(400, 'Invalid payment status'); list[idx].paymentStatus = b.paymentStatus; save(); return list[idx]; }
       if (!ok.includes(b.status)) fail(400, 'Invalid status');
       list[idx].status = b.status; save();
       return list[idx];

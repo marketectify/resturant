@@ -115,3 +115,16 @@ test('withPageMeta uses the brand of each client', () => {
 test('priceOrder refuses a sold-out item', () => {
   assert.throws(() => priceOrder([{ id: 'a', qty: 1 }], [{ _id: 'a', name: 'Fries', price: 100, soldOut: true }], 0), /not available/);
 });
+
+test('JazzCash request is signed and the response signature is verified', async () => {
+  const { jazzcashRequest, jazzcashVerify } = await import('./lib.js');
+  const cfg = { merchantId: 'M1', password: 'p', salt: 'SALT', live: false, returnUrl: 'https://x.com/api/payments/jazzcash/return' };
+  const { url, fields } = jazzcashRequest({ orderNo: 'MF-AB12C', total: 1234 }, cfg, new Date('2026-11-28T12:00:00Z'));
+  assert.match(url, /sandbox/);
+  assert.equal(fields.pp_Amount, '123400');
+  assert.equal(fields.pp_TxnRefNo, 'TMFAB12C');
+  assert.equal(fields.pp_TxnDateTime, '20261128170000');
+  assert.ok(jazzcashVerify(fields, 'SALT'));
+  assert.ok(!jazzcashVerify({ ...fields, pp_Amount: '100' }, 'SALT'));
+  assert.ok(!jazzcashVerify(fields, 'OTHER'));
+});

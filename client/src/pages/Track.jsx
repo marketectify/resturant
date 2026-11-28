@@ -87,6 +87,11 @@ export default function Track() {
                   ))}
                 </ol>
               )}
+              {order.payment && order.payment !== 'cod' && (
+                <p className={`pay-state ${order.paymentStatus}`}>
+                  {order.paymentStatus === 'paid' ? 'Payment received. Thank you!' : order.paymentStatus === 'failed' ? 'Online payment was not completed. Please call us or place the order again.' : 'Payment is being verified by the restaurant.'}
+                </p>
+              )}
               <ul className="done-items">
                 {order.items.map(i => <li key={i.menuId}><span>{i.qty} × {i.name}</span><b>{rs(i.price * i.qty)}</b></li>)}
                 {order.deliveryFee > 0 && <li><span>Delivery fee</span><b>{rs(order.deliveryFee)}</b></li>}

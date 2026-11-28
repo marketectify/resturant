@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Header from '../components/Header.jsx';
 import Icon from '../components/Icon.jsx';
 import Thumb from '../components/Thumb.jsx';
@@ -70,7 +70,7 @@ function Done({ done }) {
         <ul className="done-items">
           {done.items.map(i => <li key={i.menuId}><span>{i.qty} × {i.name}</span><b>{rs(i.price * i.qty)}</b></li>)}
           {done.fee > 0 && <li><span>Delivery fee</span><b>{rs(done.fee)}</b></li>}
-          <li className="done-total"><span>Total ({done.orderType === 'pickup' ? 'pay at pickup' : 'cash on delivery'})</span><b className="red">{rs(done.total)}</b></li>
+          <li className="done-total"><span>Total ({done.payment === 'wallet' ? 'paid by transfer, we will verify' : done.orderType === 'pickup' ? 'pay at pickup' : 'cash on delivery'})</span><b className="red">{rs(done.total)}</b></li>
         </ul>
         <p className="muted">We will call you on {done.phone} to confirm your order.</p>
         {done.demo && <p className="demo-note">Demo mode: this order is saved only in this browser (open the Admin page here to see it). It was not sent to a real kitchen.</p>}
@@ -93,6 +93,11 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
+  const [pay, setPay] = useState('cod'); // 'cod' | 'wallet' | 'jazzcash'
+  const [tid, setTid] = useState('');
+  const [jazz, setJazz] = useState(false);
+  useEffect(() => { api('/api/settings').then(s => setJazz(!!s?.payments?.jazzcash)).catch(() => {}); }, []);
+  const wallet = !!BIZ.payNumber;
 
   const set = k => e => { setF(p => ({ ...p, [k]: e.target.value })); setErrors(p => ({ ...p, [k]: undefined })); };
 
@@ -105,12 +110,20 @@ export default function Checkout() {
       document.getElementById(`f-${Object.keys(errs)[0]}`)?.focus();
       return;
     }
+    if (pay === 'wallet' && tid.trim().length < 6) { setError('Please enter the transaction ID (TID) of your payment'); return; }
     setBusy(true);
     try {
-      const r = await api('/api/orders', { method: 'POST', body: { ...f, orderType, payment: 'cod', items: lines.map(l => ({ id: l.id, qty: l.qty })) } });
+      const r = await api('/api/orders', { method: 'POST', body: { ...f, orderType, payment: pay, payRef: tid.trim(), items: lines.map(l => ({ id: l.id, qty: l.qty })) } });
       saveCustomer(f, remember);
       clear();
-      setDone({ orderNo: r.orderNo, orderType: r.orderType, items: r.items, fee: r.deliveryFee, total: r.total, name: f.name.trim(), phone: f.phone.trim(), address: f.address.trim(), demo: !!r.demo });
+      if (r.pay) { // hand over to the JazzCash payment page
+        const form = document.createElement('form');
+        form.method = 'POST'; form.action = r.pay.url;
+        Object.entries(r.pay.fields).forEach(([k, v]) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; form.appendChild(i); });
+        document.body.appendChild(form); form.submit();
+        return;
+      }
+      setDone({ orderNo: r.orderNo, orderType: r.orderType, items: r.items, fee: r.deliveryFee, total: r.total, name: f.name.trim(), phone: f.phone.trim(), address: f.address.trim(), demo: !!r.demo, payment: r.payment || pay });
     } catch (er) {
       setError(er.message);
     } finally { setBusy(false); }
@@ -212,13 +225,36 @@ export default function Checkout() {
 
             <div className="mt">
               <span className="lab"><span>Payment Method</span></span>
-              <div className="pay-opt" role="radiogroup" aria-label="Payment method">
-                <span className="radio on" role="radio" aria-checked="true" />
-                <span className="pay-ic"><Icon name="cash" size={28} stroke={1.8} /></span>
-                <div>
-                  <b>{pickup ? 'Cash at pickup' : 'Cash on Delivery'}</b>
-                  <small>{pickup ? 'Pay when you collect your order.' : 'Pay the rider when your order arrives.'}</small>
-                </div>
+              <div role="radiogroup" aria-label="Payment method">
+                <button type="button" role="radio" aria-checked={pay === 'cod'} className={`pay-opt${pay === 'cod' ? '' : ' off'}`} onClick={() => setPay('cod')}>
+                  <span className={`radio${pay === 'cod' ? ' on' : ''}`} />
+                  <span className="pay-ic"><Icon name="cash" size={28} stroke={1.8} /></span>
+                  <div>
+                    <b>{pickup ? 'Cash at pickup' : 'Cash on Delivery'}</b>
+                    <small>{pickup ? 'Pay when you collect your order.' : 'Pay the rider when your order arrives.'}</small>
+                  </div>
+                </button>
+                {jazz && (
+                  <button type="button" role="radio" aria-checked={pay === 'jazzcash'} className={`pay-opt${pay === 'jazzcash' ? '' : ' off'}`} onClick={() => setPay('jazzcash')}>
+                    <span className={`radio${pay === 'jazzcash' ? ' on' : ''}`} />
+                    <span className="pay-ic"><Icon name="cash" size={28} stroke={1.8} /></span>
+                    <div><b>Pay online (JazzCash)</b><small>Pay now with your JazzCash wallet or card, securely.</small></div>
+                  </button>
+                )}
+                {wallet && (
+                  <button type="button" role="radio" aria-checked={pay === 'wallet'} className={`pay-opt${pay === 'wallet' ? '' : ' off'}`} onClick={() => setPay('wallet')}>
+                    <span className={`radio${pay === 'wallet' ? ' on' : ''}`} />
+                    <span className="pay-ic"><Icon name="cash" size={28} stroke={1.8} /></span>
+                    <div><b>{BIZ.payApp || 'JazzCash / Easypaisa'} transfer</b><small>Send the total from your app, then enter the transaction ID.</small></div>
+                  </button>
+                )}
+                {pay === 'wallet' && (
+                  <div className="wallet-box">
+                    <p>Send <b>{rs(total)}</b> to <b>{BIZ.payNumber}</b>{BIZ.payName ? ` (${BIZ.payName})` : ''}</p>
+                    <input className="inp" placeholder="Transaction ID (TID) from the confirmation message" value={tid} onChange={e => setTid(e.target.value)} maxLength={40} aria-label="Transaction ID" />
+                    <small>We confirm your payment before the order is delivered.</small>
+                  </div>
+                )}
               </div>
             </div>
 

@@ -1,7 +1,7 @@
 import Icon from '../components/Icon.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { rs } from '../config.js';
+import { BIZ, rs } from '../config.js';
 
 const ORDER_STATUS = [['new', 'New'], ['preparing', 'Preparing'], ['on-the-way', 'On the way'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled']];
 const TOKEN_KEY = 't';
@@ -97,7 +97,7 @@ export default function Admin() {
   return (
     <div className="adm">
       <div className="adm-top">
-        <h1>Master Foods Admin</h1>
+        <h1>{BIZ.short} Admin</h1>
         <div><a href="#/">View site</a><button onClick={logout}>Logout</button></div>
       </div>
       <div className="stats">

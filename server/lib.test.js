@@ -104,3 +104,10 @@ test('withPageMeta swaps title, description and url for inner pages only', () =>
   assert.equal(withPageMeta(html, '/api/menu'), null);
   assert.doesNotMatch(withPageMeta(html, '/book'), /noindex/);
 });
+
+test('withPageMeta uses the brand of each client', () => {
+  const html = '<head><title>t</title><meta name="description" content="d" /><link rel="canonical" href="https://client.pk/" /></head>';
+  const out = withPageMeta(html, '/book', { name: 'Pizza Hub', city: 'Lahore' });
+  assert.match(out, /<title>Book a table \| Pizza Hub<\/title>/);
+  assert.match(out, /Reserve a table at Pizza Hub, Lahore/);
+});

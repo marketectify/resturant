@@ -38,7 +38,7 @@ export function DashSide({ onMenu, active = 'home' }) {
   return (
     <aside className="dash-side dash-only" aria-label="Navigation">
       <a className="ds-logo" href="#/" onClick={e => { if (active === 'home') { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }}>
-        <b>master</b><i>FOODS</i>
+        <b>{BIZ.logoTop}</b><i>{BIZ.logoBottom}</i>
       </a>
       <nav>
         {active === 'home'
@@ -70,7 +70,7 @@ export function DashRight({ menu }) {
       <div className="dr-promo">
         <div className="dr-promo-text">
           <small>Fresh every day</small>
-          <h3>Biryani, karahi &amp; BBQ at your door</h3>
+          <h3>{BIZ.promoLine}</h3>
           <a href={wa} target="_blank" rel="noreferrer">Order on WhatsApp</a>
         </div>
         {hero && <span className="dr-promo-img"><Thumb item={hero} /></span>}
